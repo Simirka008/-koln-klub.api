@@ -1,6 +1,10 @@
 @školníklub.api_HostAddress = http://localhost:5292
 
-GET {{školníklub.api_HostAddress}}/weatherforecast/
+GET {{školníklub.api_HostAddress}}/api/Teacher
 Accept: application/json
+
+###
+@id=1
+GET {{WebApplication1_HostAddress}}/api/Teacher/{{id}}
 
 ###
