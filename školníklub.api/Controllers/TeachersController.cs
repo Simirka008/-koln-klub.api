@@ -1,37 +1,71 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using školníklub.api.Dtos;
 using školníklub.api.Entities;
+using školníklub.api.Service;
 
 namespace školníklub.api.Controllers
 {
     [ApiController]
-    [Route("api/teachers")]
-    public class TeachersController:ControllerBase
+    [Route("api/[controller]")]
+    public class TeachersController : ControllerBase
     {
-        private static readonly List<Teacher> teachers = new()
-    {
-        new Teacher{Id = 1, FirstName = "Jan", LastName = "Novák", Email = "jan.novak@skola.cz"},
-        new Teacher{Id = 2,FirstName = "Petra",LastName = "Svobodová",Email = "petra.svobodova@skola.cz"},
-        new Teacher{Id = 3,FirstName = "Martin",LastName = "Dvořák",Email = null}
-    };
-        [HttpGet]
-        public ActionResult<List<Teacher>> GetAll()
+        private readonly TeacherService _service;
+
+        public TeachersController(TeacherService service)
         {
-            return Ok(teachers);
+            _service = service;
         }
 
-        public ActionResult<Teacher> getbyid(int id)
+        [HttpPost]
+        public async Task<ActionResult<TeacherResponDto>> Create(CreateTeacherDtos dto)
         {
-            foreach (var a in teachers)
+            try
             {
-                if (a.Id == id)
+                // Vytvoří záznam přes Service
+                TeacherResponDto created = await _service.CreateAsync(dto);
 
-                {
-                    return Ok(a);
-                }
-
+                // Vrátí 201 Created a odkaz na metodu GetById (uprav název, pokud se tvoje GET-by-id metoda jmenuje jinak)
+                return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
             }
+            catch (ArgumentException ex)
+            {
+                // Vlastní validační chyba -> 400 Bad Request
+                return BadRequest(ex.Message);
+            }
+        }
 
-            return NotFound(); //404
+        [HttpPut("{id}")]
+        public async Task<ActionResult<TeacherResponDto>> Update(int id, UpdateTeacherDtos dto)
+        {
+            try
+            {
+                TeacherResponDto? updated = await _service.UpdateAsync(id, dto);
+
+                // Záznam neexistuje -> 404 Not Found
+                if (updated is null)
+                    return NotFound();
+
+                // Úspěšná úprava -> 200 OK s upraveným záznamem
+                return Ok(updated);
+            }
+            catch (ArgumentException ex)
+            {
+                // Vlastní validační chyba -> 400 Bad Request
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            bool deleted = await _service.DeleteAsync(id);
+
+            // Záznam neexistuje -> 404 Not Found
+            if (!deleted)
+                return NotFound();
+
+            // Úspěšně smazáno -> 204 No Content
+            return NoContent();
         }
     }
 }
