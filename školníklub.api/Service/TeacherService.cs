@@ -4,6 +4,7 @@ using školníklub.api.Properties.Repositories;
 
 namespace školníklub.api.Service
 {
+
     public class TeacherService
     {
         private readonly ItTeacherRepository _repository;
@@ -13,7 +14,6 @@ namespace školníklub.api.Service
             _repository = repository;
         }
 
-        // Převod entity na bezpečné ResponseDto
         private static TeacherResponDto ToResponseDto(Teacher teacher)
         {
             return new TeacherResponDto
@@ -24,40 +24,69 @@ namespace školníklub.api.Service
             };
         }
 
+        public async Task<IEnumerable<TeacherResponDto>> GetAllAsync()
+        {
+            IEnumerable<Teacher> teachers = await _repository.GetAllAsync();
+            return teachers.Select(ToResponseDto);
+        }
+
+        public async Task<TeacherResponDto?> GetByIdAsync(int id)
+        {
+            if (id <= 0)
+                return null;
+
+            Teacher? teacher = await _repository.GetByIdAsync(id);
+            if (teacher is null)
+                return null;
+
+            return ToResponseDto(teacher);
+        }
+
         public async Task<TeacherResponDto> CreateAsync(CreateTeacherDtos dto)
         {
-            // Příklad vlastního validačního pravidla ve Service
-            if (string.IsNullOrWhiteSpace(dto.FirstName))
-                throw new ArgumentException("Jméno nesmí být prázdné.");
+            string firstName = dto.FirstName.Trim();
+            string lastName = dto.LastName.Trim();
 
-            // Ruční převod DTO na entitu
+            IEnumerable<Teacher> existingTeachers = await _repository.GetAllAsync();
+            bool duplicate = existingTeachers.Any(t =>
+                string.Equals(t.FirstName.Trim(), firstName, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(t.LastName.Trim(), lastName, StringComparison.OrdinalIgnoreCase));
+
+            if (duplicate)
+                throw new ArgumentException("Učitel se stejným jménem a příjmením už existuje.");
+
             Teacher teacher = new Teacher
             {
-                FirstName = dto.FirstName,
-                LastName = dto.LastName
+                FirstName = firstName,
+                LastName = lastName
             };
 
-            // Uložení přes repozitář (přidělí Id)
             Teacher created = await _repository.AddAsync(teacher);
-
-            // Vrácení ResponseDto
             return ToResponseDto(created);
         }
 
         public async Task<TeacherResponDto?> UpdateAsync(int id, UpdateTeacherDtos dto)
         {
-            // Příklad vlastního validačního pravidla při úpravě
-            if (string.IsNullOrWhiteSpace(dto.LastName))
-                throw new ArgumentException("Příjmení nesmí být prázdné.");
+            if (id <= 0)
+                return null;
 
-            // Převod UpdateDto na entitu
+            string firstName = dto.FirstName.Trim();
+            string lastName = dto.LastName.Trim();
+            IEnumerable<Teacher> existingTeachers = await _repository.GetAllAsync();
+            bool duplicate = existingTeachers.Any(t =>
+                t.Id != id &&
+                string.Equals(t.FirstName.Trim(), firstName, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(t.LastName.Trim(), lastName, StringComparison.OrdinalIgnoreCase));
+
+            if (duplicate)
+                throw new ArgumentException("Jiný učitel se stejným jménem a příjmením už existuje.");
+
             Teacher teacher = new Teacher
             {
-                FirstName = dto.FirstName,
-                LastName = dto.LastName
+                FirstName = firstName,
+                LastName = lastName
             };
 
-            // Úprava v repozitáři
             Teacher? updated = await _repository.UpdateAsync(id, teacher);
             if (updated is null)
                 return null;
@@ -67,7 +96,6 @@ namespace školníklub.api.Service
 
         public async Task<bool> DeleteAsync(int id)
         {
-            // Neplatné id rovnou odmítneme
             if (id <= 0)
                 return false;
 
@@ -75,3 +103,4 @@ namespace školníklub.api.Service
         }
     }
 }
+

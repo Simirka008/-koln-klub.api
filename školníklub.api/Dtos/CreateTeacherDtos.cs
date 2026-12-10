@@ -4,12 +4,12 @@ namespace školníklub.api.Dtos
 {
     public class CreateTeacherDtos
     {
-        [Required(ErrorMessage = "Jméno je povinné.")]
-        [StringLength(50, MinimumLength = 2, ErrorMessage = "Jméno musí mít 2 až 50 znaků.")]
+        [Required(ErrorMessage = "povinný")]
+        [StringLength(50, MinimumLength = 2, ErrorMessage = "2-50 znnaku")]
         public string FirstName { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Příjmení je povinné.")]
-        [StringLength(50, MinimumLength = 2, ErrorMessage = "Příjmení musí mít 2 až 50 znaků.")]
+        [Required(ErrorMessage = "povibby")]
+        [StringLength(50, MinimumLength = 2, ErrorMessage = "3-50 znakuu")]
         public string LastName { get; set; } = string.Empty;
     }
 }
